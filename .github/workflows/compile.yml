@@ -9,16 +9,7 @@ on:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false # needed to keep running other os builds even if one fails
-
-      matrix:
-        os:
-          - macos-latest
-          - ubuntu-latest
-          - windows-latest
-
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
 
     steps:
       - name: Checkout repository
@@ -50,27 +41,15 @@ jobs:
           nuitka-version: main
           script-name: SideJITServer/launch.py
           mode: onefile
-
-      - name: Upload Compilation Report
-        if: always() # run even if the compile failed
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ runner.os }} compilation report
-          path: compilation-report.xml
+          # Prevents Nuitka from hanging while trying to download dependency walker
+          assume-yes-for-downloads: 'no'
 
       - name: Upload Executable
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ runner.os }} Build
+          name: Windows Build
           path: |
             build/*.exe
-            build/*.bin
-            # build/*.app/**/*
 
       - name: Check if executable runs (.exe)
-        if: ${{ runner.os == 'Windows' }}
         run: ./build/*.exe --version
-
-      - name: Check if executable runs (.bin)
-        if: ${{ runner.os == 'macOS' || runner.os == 'Linux' }}
-        run: ./build/*.bin --version
